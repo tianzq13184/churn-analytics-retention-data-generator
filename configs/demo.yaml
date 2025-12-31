@@ -1,0 +1,160 @@
+# Demo 配置（最小可跑：120K 用户，15 个月）
+# 可在笔记本上运行，生成时间约 10-15 分钟
+
+generation_controls:
+  # 用户规模参数
+  population:
+    total_users: 120000
+    monthly_new_users_mean: 8000
+    monthly_new_users_std: 500
+    target_time_range_months: 15
+    start_date: "2024-01-01"  # 数据生成起始日期
+    end_date: "2025-08-01"  # 数据生成结束日期（必须明确，作为"最近90天/最近6个月"的参照物）
+    profiles_enabled_rate: 0.30  # 家庭共享启用率
+    num_profiles_range:
+      min: 2
+      max: 5
+
+  # Churn 模型参数
+  churn_model:
+    base_gross_churn_rate: 0.05  # 目标：4%-6%
+    early_churn_multiplier: 2.2  # Early churn = Mature churn × 2.2
+    mature_churn_base_rate: 0.022
+    churn_gap_threshold_days: 1
+    churn_tenure_curve:
+      "0-30": 2.2
+      "31-90": 1.76
+      "91-180": 1.2
+      "181-365": 1.0
+      "366+": 0.9
+
+  # Engagement 模型参数
+  engagement_model:
+    engagement_tiers:
+      high:
+        proportion: 0.35
+        churn_multiplier: 0.5
+      mid:
+        proportion: 0.45
+        churn_multiplier: 1.0
+      low:
+        proportion: 0.20
+        churn_multiplier: 1.8
+
+  # 支付模型参数
+  billing_model:
+    payment_failure_rate: 0.08
+    recovery_rate_within_grace: 0.65
+    grace_period_days: 3
+
+  # 留存模型参数
+  retention_model:
+    m1_retention_target: 0.75  # 目标：70%-85%
+    m3_retention_target: 0.65
+    retention_cohort_trend: -0.02  # 每月下降 2pp
+
+  # 绑定模型参数
+  binding_model:
+    auto_renew_adoption_rate: 0.70  # 目标：60%-85%
+    plan_term_distribution:
+      monthly: 0.70
+      annual: 0.25
+      quarterly: 0.05
+    binding_vs_early_churn_gap: 0.05  # 低绑定 early churn 相对高绑定 +5pp
+
+  # 多订阅模型参数
+  multi_subscription_model:
+    allow_overlap: false  # 是否允许订阅重叠（默认 false=强制串行）
+    overlap_window_days: 2  # 允许重叠窗口（仅当 allow_overlap=true 时生效）
+
+  # 回流模型参数
+  reactivation_model:
+    reactivation_base_rate: 0.15  # 15% 的 churn 用户会回流
+    reactivation_early_window_days: 30  # 早期回流窗口（churn 后 7-30 天）
+    reactivation_late_window_days: 90  # 晚期回流窗口（churn 后 30-90 天）
+    reactivation_early_proportion: 0.70  # 70% 的回流发生在早期窗口
+
+  # 收入模型参数
+  revenue_model:
+    plan_tier_distribution:
+      basic: 0.40
+      standard: 0.45
+      premium: 0.15
+    discount_rate: 0.10  # 10% 用户有折扣
+    average_discount_pct: 0.15  # 平均折扣 15%
+
+  # 留存触达模型参数
+  retention_touchpoints_model:
+    touchpoint_base_rate: 0.20  # 20% 用户每月收到触达
+    touchpoint_type_distribution:
+      push: 0.50
+      email: 0.30
+      inapp: 0.20
+    touchpoint_delivery_rate: 0.90
+    touchpoint_click_rate: 0.15
+    touchpoint_redeem_rate: 0.10
+    touchpoint_cost_per_type:
+      push: 0.01
+      email: 0.05
+      inapp: 0.02
+
+  # 新手引导模型参数
+  onboarding_model:
+    onboarding_completion_rate: 0.70
+    preferences_set_rate: 0.60
+
+  # 服务事故模型参数
+  service_incidents_model:
+    incident_monthly_rate: 0.03  # 每月 1-5 次事故
+    incident_severity_distribution:
+      critical: 0.10
+      high: 0.30
+      medium: 0.40
+      low: 0.20
+
+  # 客服投诉模型参数
+  support_tickets_model:
+    ticket_rate_per_user_per_month: 0.02  # 每用户每月 2% 投诉率
+    ticket_reason_distribution:
+      payment_issue: 0.30
+      content_issue: 0.25
+      technical_issue: 0.25
+      billing_question: 0.20
+    ticket_resolution_time_hours_mean: 36
+
+  # 全局常量
+  global_constants:
+    churn_gap_threshold: 86400  # 1 day in seconds
+    timezone: "America/Los_Angeles"
+    random_seed: 42
+
+# 存储配置
+storage:
+  mysql:
+    enabled: true
+    host: localhost
+    port: 3306
+    database: churn_analytics
+    user: root
+    password: ""  # 从命令行参数传入
+    billing_events_retention_days: 90  # 只保留最近 90 天
+    user_monthly_hot_retention_months: 6  # 只保留最近 6 个月
+
+  s3:
+    enabled: true
+    local_path: "./output/s3"  # 本地目录模拟 S3
+    partition_by_month: true
+    compression: "snappy"
+
+# 降量策略
+data_reduction:
+  user_events:
+    keep_event_types: ["watch", "login", "cancel_request"]  # 只保留关键事件
+    sample_rate: 1.0  # 采样率（1.0 = 不采样）
+  
+  user_watch_daily:
+    keep_active_only: true  # 只保留活跃用户（watch_minutes > 0）
+
+
+
+
